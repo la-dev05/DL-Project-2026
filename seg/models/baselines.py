@@ -3,6 +3,7 @@
   ritnet    RITnet (Chaudhary et al., ICCVW 2019): DenseNet-style encoder-decoder, winner of the
             OpenEDS 2019 eye-segmentation challenge. Re-implemented from the authors' public code
             (bitbucket.org/eye-ush/ritnet, DenseNet2D), RGB input instead of grey.
+            RITnet is MIT licensed; its notice is in LICENSE.
   segformer SegFormer (Xie et al., NeurIPS 2021) from Hugging Face transformers, ImageNet-pretrained
             MiT encoder + all-MLP decoder. Our main baseline.
   encunet   OURS: ImageNet-pretrained CNN encoder (timm) + U-Net-style decoder with skip connections

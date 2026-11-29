@@ -7,7 +7,7 @@ Team: Lakshya Gupta, Aditya Tomar, Apurv Bhushan, Aashana Baldi.
 
 **Goal.** Match the best published model on normal photos, and stay robust on the photos where it breaks: very close-ups, strong glare, and frames with no eye at all.
 
-The full report is in [`docs/report.html`](docs/report.html). Download it and open it in a browser.
+The full report is in [`docs/report.md`](docs/report.md), and you can read it right here on GitHub. There is also an HTML copy, [`docs/report.html`](docs/report.html), with a zoomable diagram. Download it and open it in a browser.
 
 ## Results
 
@@ -83,7 +83,7 @@ eval.py             test metrics, robustness sweep, speed, figures
 scripts/            data preparation, extra evaluations, report builder, smoke test
 hpc/                Slurm jobs for every run in the report
 results/            result tables (.md/.json), robustness curves, per-epoch training logs
-docs/               report (public copy, no dataset photos) and the architecture diagram
+docs/               report (Markdown and HTML, no dataset photos), figures and the architecture diagram
 ```
 
 ## How to reproduce
@@ -147,3 +147,7 @@ The runs in the report used one 24 GB GPU slice. Each run took up to about 4 hou
 - Data: MOBIUS and SBVPI, University of Ljubljana, Faculty of Computer and Information Science (Vitek et al., 2020). FFHQ (Karras et al., 2019) and FFHQ-Aging labels (Or-El et al., 2020).
 - Models: U-Net (Ronneberger et al., 2015). RITnet (Chaudhary et al., 2019), re-implemented from the authors' public description and code. SegFormer (Xie et al., 2021) through Hugging Face `transformers`. ConvNeXt (Liu et al., 2022) through `timm`.
 - Losses: Dice (Milletari et al., 2016), boundary loss (Kervadec et al., 2019).
+
+## License
+
+The code is under the MIT License (see [LICENSE](LICENSE)). The RITnet re-implementation follows RITnet's own MIT License, and its notice is kept in the same file. The datasets are not included and keep their own terms.
