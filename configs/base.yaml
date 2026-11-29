@@ -1,0 +1,66 @@
+# Shared defaults. Other configs say `inherit: base.yaml` and override what they need.
+paths:
+  index: data/toy/index.json            # split file written by scripts/prepare.py, prepare_v2.py or make_toy_data.py
+  runs: runs                            # one sub-folder per training run
+
+data:
+  # class index = position in this list. 0 must be the background.
+  classes: [background, sclera, iris, pupil]
+  ignore_index: 255                     # padding / outside-the-photo pixels: no loss, no metric
+  img_size: 256                         # training crop and evaluation size (square)
+  workers: 4
+
+model:
+  name: encunet                         # unet | ritnet | segformer | encunet (ours)
+  unet:
+    base: 32
+    depth: 4
+  # segformer: {variant: nvidia/mit-b3}                    (default)
+  # encunet:   {encoder: convnext_tiny.fb_in22k_ft_in1k}   (default)
+
+loss:
+  ce: 1.0
+  dice: 1.0
+  boundary: 0.3
+  boundary_type: kervadec               # kervadec (signed-distance boundary loss) | weighted_ce
+  boundary_rampup_epochs: 5             # boundary weight grows linearly from 0 (Kervadec et al. advise this)
+  dice_include_bg: false
+
+aug:
+  hflip: 0.5                            # flips do not change sclera/iris/pupil labels
+  scale: [0.75, 1.3]
+  rotate: 10                            # degrees
+  color_jitter: {brightness: 0.25, contrast: 0.25, saturation: 0.25, hue: 0.03}
+  sim:                                  # camera effects (seg/camera_aug.py)
+    enabled: true
+    p: 0.7                              # share of training photos given camera effects
+    geometry: mild                      # none: no warp | mild: small roll + tilt, mask warped with the SAME homography
+    max_tilt: 15
+    # random scene settings (seg/camera.py, sample_params)
+    p_all_good: 0.25                    # chance that no effect group is made bad
+    p_factor_bad: 0.3                   # otherwise, chance that each group is made bad
+    ideal_r: [0.10, 0.22]
+    ideal_offset: 0.12
+    ideal_angle: 12
+
+train:
+  epochs: 60
+  batch_size: 16
+  lr: 6.0e-4
+  weight_decay: 0.01
+  warmup_epochs: 2
+  encoder_lr_mult: 0.1                  # pretrained encoders learn 10x slower than the new decoder
+  amp: true                             # CUDA only
+  seed: 0
+  deterministic: false
+  max_hours: 3.6                        # stop cleanly before a 4 h job limit; run again to resume
+  device: auto                          # auto | cuda | mps | cpu
+
+eval:
+  boundary_tol: 2                       # px tolerance for boundary F1
+  robustness:
+    kinds: [blur, shake, dark, glare, haze]
+    levels: [0, 1, 2, 3, 4, 5]          # 0 = clean (rendered with every effect off)
+    seed: 1234
+  speed_size: 256
+  speed_threads: 1

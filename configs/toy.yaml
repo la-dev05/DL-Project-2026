@@ -1,0 +1,20 @@
+# Synthetic fake eyes for a quick laptop check (scripts/make_toy_data.py). Numbers from this
+# config are TOY numbers: they only show that the code runs end to end.
+inherit: base.yaml
+paths:
+  index: data/toy/index.json
+data:
+  img_size: 256
+  workers: 0
+model:
+  unet: {base: 16}
+train:
+  epochs: 3
+  batch_size: 8
+  warmup_epochs: 0
+  device: auto
+loss:
+  boundary_rampup_epochs: 1
+eval:
+  robustness:
+    levels: [0, 2, 4]

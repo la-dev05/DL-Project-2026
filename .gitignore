@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Data: MOBIUS, SBVPI and FFHQ are NOT ours to share. Never commit them.
+/data/
+*.zip
+
+# Runs: keep only text records. Weights are too big, and sample images contain dataset photos.
+runs/**
+!runs/**/
+!runs/**/*.json
+!runs/**/*.jsonl
+!runs/**/*.csv
+!runs/**/*.yaml
+!runs/**/*.md
+!runs/**/DONE
+runs/_samples/
+runs/_inspect/
+logs/
+
+# The full report embeds dataset photos: keep it local. docs/report.html is the public copy.
+docs/final_report.html

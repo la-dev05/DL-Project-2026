@@ -1,0 +1,12 @@
+torch>=2.1
+torchvision
+timm>=1.0
+transformers>=4.40
+numpy
+opencv-python-headless
+scipy
+matplotlib
+pyyaml
+pillow
+remotezip          # scripts/get_ffhq.py (download only the selected FFHQ images)
+# scripts/get_ffhq.py irises step: `pip install mediapipe` in a separate venv (see the script)

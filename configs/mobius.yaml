@@ -1,0 +1,46 @@
+# MOBIUS only. Set DATA_ROOT to the folder that holds external/MOBIUS.zip (see README).
+# Run scripts/inspect_masks.py first and fix `masks:` below if your copy uses other mask colors.
+inherit: base.yaml
+paths:
+  index: ${DATA_ROOT}/mobius/index.json
+  runs: runs
+
+mobius:
+  zip: ${DATA_ROOT}/external/MOBIUS.zip
+  unpack_dir: ${DATA_ROOT}/mobius/raw                  # zip is extracted here once
+  cache_dir: ${DATA_ROOT}/mobius/cache                 # resized images + class-index masks
+  cache_max_side: 640                                  # longer side of cached copies
+  split: [0.70, 0.15, 0.15]                            # train/val/test, by PERSON id
+  seed: 0
+
+masks:
+  # How to turn the dataset's mask files into class indices. `mode: auto` lets the loader decide per
+  # image: several files with class keywords in their path -> binary masks, one file -> color/index.
+  mode: auto                 # auto | colour | binary | index
+  # Path keywords that mark a file as a mask (not a photo). Compared in lower case.
+  mask_keywords: [mask, masks, segmentation, seg, gt, label, annot, sclera, iris, pupil]
+  # (a) color-coded multi-class masks (verify with scripts/inspect_masks.py): each pixel goes to the
+  #     nearest listed color (handles JPEG noise); anything farther than `colour_tol` -> background.
+  colours:
+    background: [[0, 0, 0]]
+    sclera: [[255, 0, 0]]
+    iris: [[0, 255, 0]]
+    pupil: [[0, 0, 255]]
+  colour_tol: 100
+  # (b) one binary mask per class: which path keyword means which class. Later classes are
+  #     painted on top (pupil over iris over sclera), so an iris mask that includes the pupil is fine.
+  binary_keywords:
+    sclera: [sclera]
+    iris: [iris]
+    pupil: [pupil]
+  binary_threshold: 127
+  # (c) single-channel index/grey-level masks: pixel value -> class name.
+  index_values: {0: background, 1: sclera, 2: iris, 3: pupil}
+
+data:
+  img_size: 512
+  workers: 8
+
+train:
+  batch_size: 16
+  epochs: 60                 # hpc/final.slurm passes the epochs used in the report (40 or 20)

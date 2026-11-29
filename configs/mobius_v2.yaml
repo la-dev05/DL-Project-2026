@@ -1,0 +1,29 @@
+# Extended training data: MOBIUS (higher-res cache, same person split as configs/mobius.yaml) + SBVPI
+# + FFHQ faces as "no eye" examples, with iris-centred close-up crops. Built by scripts/prepare_v2.py.
+inherit: mobius.yaml
+paths:
+  index: ${DATA_ROOT}/v2/index.json
+
+v2:
+  cache_dir: ${DATA_ROOT}/v2/cache
+  cache_max_side: 1600                      # MOBIUS originals are 3000x1700, SBVPI 3208x1944
+  v1_index: ${DATA_ROOT}/mobius/index.json  # the MOBIUS-only index (for its person split)
+  sbvpi_zip: ${DATA_ROOT}/external/SBVPI.zip
+  ffhq_dir: ${DATA_ROOT}/ffhq               # written by scripts/get_ffhq.py
+  max_faces: 1200
+  face_max_side: 768
+  face_eye_ignore: [3.6, 2.4]               # ignored ellipse around each FFHQ eye, half-axes in iris radii
+
+data:
+  unknown_index: 254                        # SBVPI sclera-only photos: "not sclera, class unknown"
+
+aug:
+  zoom:
+    p: 0.6                                  # share of eye photos cut as an iris-centred close-up
+    r_frac: [0.08, 0.48]                    # iris radius / frame side (log-uniform)
+    jitter: 0.22                            # iris centre offset from the frame centre, x frame side
+  face_crop:
+    side: [0.18, 1.0]                       # window side / shorter photo side (whole face down to a cheek)
+
+loss:
+  partial: 1.0                              # weight of the "not sclera" term on partial labels

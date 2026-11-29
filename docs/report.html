@@ -1,0 +1,366 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eye Surface Segmentation</title><style>
+:root{--fg:#1d1d1f;--mut:#6e6e73;--line:#d2d2d7;--soft:#f5f5f7;--base:#c7c7cc;--ours:#0071e3;--link:#0066cc}
+*{box-sizing:border-box}html{background:#fff}
+body{margin:0;background:#fff;color:var(--fg);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
+main{max-width:980px;margin:0 auto;padding:56px 22px 96px}
+.eyebrow{font-size:14px;color:var(--mut);margin:0 0 8px;letter-spacing:-.01em}
+h1{font:600 40px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;letter-spacing:-.003em;margin:0 0 16px}
+.subtitle{font-size:24px;line-height:1.25;color:var(--mut);margin:-8px 0 14px;font-weight:500}
+.team{font-size:15px;color:var(--fg);margin:0 0 28px}
+.abstract{font-size:21px;line-height:1.38;color:var(--fg);margin:0 0 36px;max-width:820px}
+h2{font:600 28px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",sans-serif;margin:56px 0 14px;padding-top:28px;border-top:1px solid var(--line)}
+h3{font-size:19px;font-weight:600;margin:32px 0 8px}
+p,li{max-width:820px}ul{padding-left:22px}li{margin:4px 0}.mut,small{color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 8px}
+.stat{padding:18px 16px 18px 0}.stat b{display:block;font:600 34px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;color:var(--fg)}
+.stat span{font-size:14px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0;display:block;overflow-x:auto}
+th,td{padding:10px 7px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;font-size:12px;color:var(--mut);border-bottom:1px solid var(--fg)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tr.ours td{font-weight:600;color:var(--ours)}tr.base td:first-child{font-weight:600}
+table.lit th,table.lit td{text-align:left;white-space:normal}td.best{font-weight:700}
+td.best::after{content:"";}
+.fig{background:var(--soft);border-radius:18px;padding:24px;margin:16px 0 8px;overflow-x:auto}
+.fig .note{font-size:14px;color:var(--mut);margin-top:10px}
+.legend{font-size:14px;color:var(--mut);margin:0 0 8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 16px}.legend i:first-child{margin-left:0}
+svg .grid{stroke:#e5e5ea}svg .ax,svg .lab{fill:var(--mut);font-size:13px}svg .val{fill:var(--fg);font-size:12px;font-weight:600}
+svg .val.big{font-size:17px}svg .bb{fill:var(--base)}svg .ob{fill:var(--ours)}svg .track{fill:#e5e5ea}
+.model{background:#fff;border:1px solid var(--line)}
+.zoom{overflow:hidden;touch-action:none;cursor:grab;border-radius:10px;aspect-ratio:1900/1040;position:relative;overscroll-behavior:contain}
+.zoom.drag{cursor:grabbing}.zin{transform-origin:0 0;width:100%;will-change:transform}.zin svg{width:100%;height:auto;display:block}
+.zbar{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}.zbar span{margin-right:auto}
+.zbar button{font:500 14px -apple-system,sans-serif;color:var(--link);background:var(--soft);border:0;border-radius:980px;padding:6px 14px;cursor:pointer;min-width:36px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 24px}dt{font-weight:600}dd{margin:0;color:var(--mut)}
+.conclusion{font-size:19px;line-height:1.42}
+html,body{overflow-x:hidden}img,svg{max-width:100%}
+@media (max-width:640px){
+main{padding:32px 16px 64px}h1{font-size:32px}.subtitle{font-size:19px}.abstract{font-size:18px}h2{font-size:24px;margin-top:40px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat b{font-size:26px}
+.fig{padding:14px;border-radius:14px}.zbar span{font-size:12px}
+dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:10px}
+table{font-size:13px}
+}
+
+.steps{list-style:none;padding:0;margin:16px 0}.steps li{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);max-width:none}
+.steps .sn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--soft);color:var(--fg);font:600 14px/28px -apple-system,sans-serif;text-align:center}
+.steps h4{margin:2px 0 4px;font-size:17px}.steps h4 span{font-weight:400;color:var(--mut);font-size:14px;margin-left:8px;font-variant-numeric:tabular-nums}
+.steps p{margin:2px 0}.steps .why{color:var(--mut)}
+.plain li{margin:6px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin:12px 0 20px;align-items:start}
+.tiles.four{grid-template-columns:repeat(4,1fr)}
+.tile{margin:0}.tile img{width:100%;border-radius:10px;display:block;background:var(--soft)}
+.tile figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+.seq .row{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:28px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.seq .imgs{display:flex;gap:10px}.seq .imgs .tile{flex:none;width:200px}.seq .imgs .tile:not(:only-child){width:150px}.seq .row p{margin:0}
+@media (max-width:640px){
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tiles.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seq .row{grid-template-columns:minmax(0,1fr);gap:10px}
+.seq .imgs .tile,.seq .imgs .tile:not(:only-child){flex:1 1 0;width:auto;min-width:0;max-width:240px}
+.steps li{gap:12px}.steps h4 span{display:block;margin:2px 0 0}
+}
+</style></head><body><main>
+<p class="eyebrow">Deep Learning Course Project</p>
+<h1>Eye Surface Segmentation</h1>
+<p class="subtitle">Robust to close-ups, glare and frames with no eye in real-world phone photos</p>
+<p class="team">Lakshya Gupta · Aditya Tomar · Apurv Bhushan · Aashana Baldi</p>
+
+<p class="abstract">Our model beats the best published model (SegFormer) on normal photos,
+and beats it by a lot on hard photos: close-ups, glare, and photos with no eye.</p>
+
+<div class="stats">
+<div class="stat"><b>0.821</b><span>ours, normal photos (baseline 0.817)</span></div>
+<div class="stat"><b>0.74</b><span>ours, very close-up (baseline 0.27)</span></div>
+<div class="stat"><b>0.67</b><span>ours, strong glare (baseline 0.42)</span></div>
+<div class="stat"><b>0%</b><span>fake eyes on face photos (baseline 92%)</span></div>
+</div>
+
+<h2>Task</h2>
+<p>Give every pixel of an eye photo one label: <b>sclera</b> (white), <b>iris</b> (coloured ring), <b>pupil</b> (black centre) or <b>background</b>.</p>
+<ul>
+<li><b>Data:</b> MOBIUS, eye photos taken with phones, hand-labelled.</li>
+<li><b>Test set:</b> 381 photos of people the models never saw while training.</li>
+</ul>
+
+<h2>Baseline</h2>
+<p>We reviewed published models for this task and trained the main ones on the same data.</p>
+<table class="lit"><tr><th>Model</th><th>Paper</th><th>What it is</th><th>Why we picked it</th></tr>
+<tr><td>U-Net</td><td>Ronneberger 2015</td><td style="text-align:left">Classic encoder–decoder CNN</td><td style="text-align:left">Standard starting point</td></tr>
+<tr><td>RITnet</td><td>Chaudhary 2019</td><td style="text-align:left">Small DenseNet-style CNN</td><td style="text-align:left">Won the OpenEDS eye-segmentation challenge</td></tr>
+<tr class="base"><td>SegFormer (mit-b3)</td><td>Xie 2021</td><td style="text-align:left">Transformer encoder + MLP decoder</td><td style="text-align:left">Best published result on MOBIUS → <b>our baseline</b></td></tr>
+</table>
+
+<h2>Our Model</h2>
+<p><b>ConvNeXt-Tiny encoder + U-Net decoder.</b> The encoder (pretrained on ImageNet) finds features. The decoder
+builds the mask back to full size, using skip connections so edges stay sharp. All layers are trained.</p>
+<div class="fig model"><div class="zoom" id="zoom"><div class="zin" id="zin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 1040" width="100%" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Final model: ConvNeXt-Tiny encoder and U-Net decoder for eye segmentation">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+    <style>
+      .ti{font-size:16px;font-weight:800;fill:#0f172a}
+      .t{font-size:13.5px;fill:#1e293b}
+      .o{font-size:13.5px;font-weight:800;fill:#0f172a}
+      .m{font-size:12.5px;fill:#64748b}
+      .cap{font-size:12px;font-weight:800;letter-spacing:.08em}
+      .ln{stroke:#64748b;stroke-width:2.2;fill:none}
+      .sk{stroke:#d97706;stroke-width:2.2;fill:none;stroke-dasharray:7 5}
+      .enc{fill:#eef2ff;stroke:#4f46e5;stroke-width:2}
+      .dec{fill:#ecfdf5;stroke:#059669;stroke-width:2}
+      .io{fill:#f1f5f9;stroke:#475569;stroke-width:2}
+      .out{fill:#ffffff;stroke:#334155;stroke-width:2;stroke-dasharray:7 5}
+    </style>
+  </defs>
+  <rect width="1900" height="1040" fill="#ffffff"/>
+
+  <text x="30" y="46" font-size="30" font-weight="800" fill="#0f172a">Our final model: ConvNeXt encoder + U-Net decoder</text>
+  <text x="30" y="78" font-size="16.5" fill="#334155">Phone photo of one eye in → a label for every pixel out (background, sclera, iris, pupil). Left side shrinks the image to understand it; right side grows it back; orange skips carry sharp detail across.</text>
+
+  <!-- side labels -->
+  <text x="330" y="112" class="cap" fill="#4f46e5">PURPLE = ENCODER · pretrained on ImageNet · 27.8 M weights</text>
+  <text x="1180" y="112" class="cap" fill="#059669">GREEN = DECODER + IMAGE STEM · new · 1.9 M weights</text>
+
+  <!-- row 0: full resolution -->
+  <rect x="30" y="122" width="230" height="150" rx="12" class="io"/>
+  <text x="145" y="148" class="ti" text-anchor="middle">INPUT</text>
+  <text x="46" y="174" class="t">RGB photo of one eye</text>
+  <text x="46" y="194" class="o">512 × 512 × 3</text>
+  <text x="46" y="216" class="t">normalised per colour</text>
+  <text x="46" y="234" class="t">channel (ImageNet mean/std)</text>
+
+  <rect x="330" y="122" width="230" height="150" rx="12" class="dec"/>
+  <text x="445" y="148" class="ti" text-anchor="middle">Image stem</text>
+  <text x="346" y="174" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="346" y="194" class="t">on the full-size image</text>
+  <text x="346" y="214" class="m">keeps the sharpest edges</text>
+  <text x="346" y="246" class="o">out: 512 × 512 × 16</text>
+
+  <rect x="1180" y="122" width="250" height="150" rx="12" class="dec"/>
+  <text x="1305" y="148" class="ti" text-anchor="middle">Decoder step 4</text>
+  <text x="1196" y="174" class="t">upsample ×4 + concat stem</text>
+  <text x="1196" y="194" class="t">   (64 + 16 = 80 channels)</text>
+  <text x="1196" y="214" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="1196" y="246" class="o">out: 512 × 512 × 32</text>
+
+  <rect x="1500" y="122" width="370" height="150" rx="12" class="out"/>
+  <text x="1685" y="148" class="ti" text-anchor="middle">OUTPUT</text>
+  <text x="1516" y="174" class="t">1×1 conv → 4 scores per pixel: 512 × 512 × 4</text>
+  <text x="1516" y="194" class="t">softmax → P(background, sclera, iris, pupil)</text>
+  <text x="1516" y="214" class="t">argmax → one label per pixel</text>
+  <text x="1516" y="246" class="o">= the eye mask</text>
+
+  <!-- encoder -->
+  <rect x="330" y="302" width="230" height="150" rx="12" class="enc"/>
+  <text x="445" y="328" class="ti" text-anchor="middle">Stage 1</text>
+  <text x="346" y="354" class="t">4×4 conv, stride 4 (patchify)</text>
+  <text x="346" y="374" class="t">3 ConvNeXt blocks</text>
+  <text x="346" y="426" class="o">out S1: 128 × 128 × 96</text>
+
+  <rect x="470" y="482" width="230" height="150" rx="12" class="enc"/>
+  <text x="585" y="508" class="ti" text-anchor="middle">Stage 2</text>
+  <text x="486" y="534" class="t">downsample ×2</text>
+  <text x="486" y="554" class="t">3 ConvNeXt blocks</text>
+  <text x="486" y="606" class="o">out S2: 64 × 64 × 192</text>
+
+  <rect x="610" y="662" width="230" height="150" rx="12" class="enc"/>
+  <text x="725" y="688" class="ti" text-anchor="middle">Stage 3</text>
+  <text x="626" y="714" class="t">downsample ×2</text>
+  <text x="626" y="734" class="t">9 ConvNeXt blocks</text>
+  <text x="626" y="786" class="o">out S3: 32 × 32 × 384</text>
+
+  <rect x="755" y="842" width="250" height="150" rx="12" class="enc"/>
+  <text x="880" y="868" class="ti" text-anchor="middle">Stage 4 (bottleneck)</text>
+  <text x="771" y="894" class="t">downsample ×2</text>
+  <text x="771" y="914" class="t">3 ConvNeXt blocks → 16×16×768</text>
+  <text x="771" y="934" class="t">1×1 conv, BN, ReLU (new)</text>
+  <text x="771" y="966" class="o">out: 16 × 16 × 256</text>
+
+  <!-- decoder -->
+  <rect x="900" y="662" width="250" height="150" rx="12" class="dec"/>
+  <text x="1025" y="688" class="ti" text-anchor="middle">Decoder step 1</text>
+  <text x="916" y="714" class="t">upsample ×2 + concat S3</text>
+  <text x="916" y="734" class="t">   (256 + 384 = 640 channels)</text>
+  <text x="916" y="754" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="916" y="786" class="o">out: 32 × 32 × 160</text>
+
+  <rect x="1040" y="482" width="250" height="150" rx="12" class="dec"/>
+  <text x="1165" y="508" class="ti" text-anchor="middle">Decoder step 2</text>
+  <text x="1056" y="534" class="t">upsample ×2 + concat S2</text>
+  <text x="1056" y="554" class="t">   (160 + 192 = 352 channels)</text>
+  <text x="1056" y="574" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="1056" y="606" class="o">out: 64 × 64 × 96</text>
+
+  <rect x="1180" y="302" width="250" height="150" rx="12" class="dec"/>
+  <text x="1305" y="328" class="ti" text-anchor="middle">Decoder step 3</text>
+  <text x="1196" y="354" class="t">upsample ×2 + concat S1</text>
+  <text x="1196" y="374" class="t">   (96 + 96 = 192 channels)</text>
+  <text x="1196" y="394" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="1196" y="426" class="o">out: 128 × 128 × 64</text>
+
+  <!-- main path arrows -->
+  <path d="M145,272 V377 H328" class="ln" marker-end="url(#ah)"/>
+  <line x1="260" y1="197" x2="328" y2="197" class="ln" marker-end="url(#ah)"/>
+  <line x1="500" y1="452" x2="500" y2="480" class="ln" marker-end="url(#ah)"/>
+  <line x1="640" y1="632" x2="640" y2="660" class="ln" marker-end="url(#ah)"/>
+  <line x1="800" y1="812" x2="800" y2="840" class="ln" marker-end="url(#ah)"/>
+  <line x1="960" y1="842" x2="960" y2="814" class="ln" marker-end="url(#ah)"/>
+  <line x1="1100" y1="662" x2="1100" y2="634" class="ln" marker-end="url(#ah)"/>
+  <line x1="1240" y1="482" x2="1240" y2="454" class="ln" marker-end="url(#ah)"/>
+  <line x1="1380" y1="302" x2="1380" y2="274" class="ln" marker-end="url(#ah)"/>
+  <line x1="1430" y1="197" x2="1498" y2="197" class="ln" marker-end="url(#ah)"/>
+
+  <!-- skip connections -->
+  <line x1="560" y1="197" x2="1178" y2="197" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="187" class="m" text-anchor="middle" fill="#b45309">skip: full-size image detail</text>
+  <line x1="560" y1="377" x2="1178" y2="377" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="367" class="m" text-anchor="middle">skip S1</text>
+  <line x1="700" y1="557" x2="1038" y2="557" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="547" class="m" text-anchor="middle">skip S2</text>
+  <line x1="840" y1="737" x2="898" y2="737" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="727" class="m" text-anchor="middle">S3</text>
+
+  <!-- explainer boxes -->
+  <rect x="30" y="662" width="540" height="150" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="688" class="cap" fill="#4f46e5">ONE CONVNEXT BLOCK</text>
+  <text x="46" y="714" class="t">7×7 depthwise conv → LayerNorm → 1×1 conv (4× channels)</text>
+  <text x="46" y="734" class="t">→ GELU → 1×1 conv, then add the block's input (residual).</text>
+  <text x="46" y="760" class="m">A modern CNN block (Liu et al., 2022) built like a transformer</text>
+  <text x="46" y="778" class="m">block but with convolutions. Pretrained on ImageNet-22k.</text>
+
+  <rect x="30" y="842" width="540" height="150" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="868" class="cap" fill="#059669">HOW IT IS TRAINED (ALL LAYERS LEARN)</text>
+  <text x="46" y="894" class="t">Loss: cross-entropy + Dice + 0.3 × boundary loss</text>
+  <text x="46" y="914" class="t">Optimiser: AdamW; encoder at 1/10 of the decoder's step size</text>
+  <text x="46" y="934" class="t">Augmentation: flips, colour jitter, blur, darkness, glare</text>
+  <text x="46" y="954" class="t">   + iris-centred close-up crops</text>
+  <text x="46" y="974" class="t">Data: MOBIUS + SBVPI close-ups + FFHQ faces (as “no eye”)</text>
+
+  <rect x="1320" y="662" width="550" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="1336" y="688" class="cap" fill="#334155">SHORT FORMS</text>
+  <text x="1336" y="714" class="t"><tspan font-weight="700">conv</tspan>: convolution, a small learned filter slid over the image</text>
+  <text x="1336" y="736" class="t"><tspan font-weight="700">3×3, 1×1, 7×7</tspan>: filter size in pixels</text>
+  <text x="1336" y="758" class="t"><tspan font-weight="700">depthwise</tspan>: one filter per channel (cheap)</text>
+  <text x="1336" y="780" class="t"><tspan font-weight="700">stride / downsample ×2</tspan>: halve width and height</text>
+  <text x="1336" y="802" class="t"><tspan font-weight="700">upsample ×2</tspan>: double width and height (bilinear)</text>
+  <text x="1336" y="824" class="t"><tspan font-weight="700">concat</tspan>: stack two maps along the channels</text>
+  <text x="1336" y="846" class="t"><tspan font-weight="700">BN / LayerNorm</tspan>: rescale values to keep training stable</text>
+  <text x="1336" y="868" class="t"><tspan font-weight="700">ReLU / GELU</tspan>: activation functions (bend the numbers)</text>
+  <text x="1336" y="890" class="t"><tspan font-weight="700">softmax</tspan>: turn 4 scores into 4 probabilities</text>
+  <text x="1336" y="912" class="t"><tspan font-weight="700">H × W × C</tspan>: height × width × channels</text>
+  <text x="1336" y="934" class="t"><tspan font-weight="700">skip</tspan>: copy an encoder map straight to the decoder</text>
+  <text x="1336" y="956" class="t"><tspan font-weight="700">M</tspan>: million learned weights · total 29.7 M</text>
+</svg>
+</div></div><div class="zbar"><span class="mut">Pinch or scroll to zoom, drag to move</span><button data-z="1.4" aria-label="Zoom in">+</button><button data-z="0.7" aria-label="Zoom out">−</button><button data-z="0" aria-label="Reset">Reset</button></div></div>
+<h3>Reading the diagram, step by step</h3><p class="mut">Follow the photo from the input (top left), down the purple encoder, across the bottom, and up the green decoder to the output (top right). Sizes are height × width × channels.</p><ol class="steps"><li><div class="sn">1</div><div><h4>Input <span>512 × 512 × 3</span></h4><p>The eye photo is resized to a 512 × 512 square. Each colour channel is shifted and scaled the same way as the ImageNet photos the encoder learned from.</p><p class="why"><b>Why:</b> The pretrained encoder expects images that look like its training data, in size and in colour range.</p></div></li><li><div class="sn">2</div><div><h4>Image stem <span>512 × 512 × 16</span></h4><p>Two small 3×3 filters run over the full-size photo, before any shrinking.</p><p class="why"><b>Why:</b> Shrinking loses fine detail. This keeps a sharp copy of edges (eyelid, iris rim) for the last decoder step.</p></div></li><li><div class="sn">3</div><div><h4>Stage 1 <span>128 × 128 × 96</span></h4><p>A 4×4 filter with stride 4 cuts the image into small patches, then 3 ConvNeXt blocks learn simple patterns: edges, colours, texture.</p><p class="why"><b>Why:</b> Working at 1/4 size makes the network fast enough while still seeing fine detail.</p></div></li><li><div class="sn">4</div><div><h4>Stage 2 <span>64 × 64 × 192</span></h4><p>Halve the size, double the channels, 3 more ConvNeXt blocks.</p><p class="why"><b>Why:</b> Each filter now covers a bigger part of the eye, so it can learn shapes like curves and circles.</p></div></li><li><div class="sn">5</div><div><h4>Stage 3 <span>32 × 32 × 384</span></h4><p>Halve again, 9 ConvNeXt blocks. This is where most of the encoder's work happens.</p><p class="why"><b>Why:</b> Learns parts of the eye: the round iris, the dark pupil, the white sclera between the eyelids.</p></div></li><li><div class="sn">6</div><div><h4>Stage 4 (bottleneck) <span>16 × 16 × 256</span></h4><p>Halve once more, 3 ConvNeXt blocks (768 channels), then a 1×1 filter cuts the channels to 256.</p><p class="why"><b>Why:</b> Each position now sees almost the whole photo, so the model knows the overall layout: is there an eye, and where is it. The 1×1 filter makes the decoder smaller.</p></div></li><li><div class="sn">7</div><div><h4>Decoder step 1 <span>32 × 32 × 160</span></h4><p>Double the size, stack it with Stage 3's output (skip connection), then two 3×3 filters mix them.</p><p class="why"><b>Why:</b> The bottleneck knows <i>what</i> is where but is blurry. The skip brings back <i>where exactly</i> from Stage 3.</p></div></li><li><div class="sn">8</div><div><h4>Decoder step 2 <span>64 × 64 × 96</span></h4><p>Double the size, stack with Stage 2, two 3×3 filters.</p><p class="why"><b>Why:</b> Adds finer shape detail at a higher resolution.</p></div></li><li><div class="sn">9</div><div><h4>Decoder step 3 <span>128 × 128 × 64</span></h4><p>Double the size, stack with Stage 1, two 3×3 filters.</p><p class="why"><b>Why:</b> Adds edge and texture detail from the first stage.</p></div></li><li><div class="sn">10</div><div><h4>Decoder step 4 <span>512 × 512 × 32</span></h4><p>Grow ×4 to full size, stack with the image stem, two 3×3 filters.</p><p class="why"><b>Why:</b> Returns to the full photo size so every pixel gets its own answer; the stem makes the borders sharp.</p></div></li><li><div class="sn">11</div><div><h4>Output <span>512 × 512 × 4</span></h4><p>A 1×1 filter gives 4 scores per pixel. Softmax turns them into chances (background, sclera, iris, pupil). The highest chance wins.</p><p class="why"><b>Why:</b> This is the final eye mask: one label for every pixel.</p></div></li><li><div class="sn">12</div><div><h4>Skip connections (orange)</h4><p>Copies of encoder outputs sent straight across to the decoder.</p><p class="why"><b>Why:</b> Without them the mask would be blurry and blocky. This is the key idea of U-Net.</p></div></li><li><div class="sn">13</div><div><h4>ConvNeXt block (box, bottom left)</h4><p>7×7 filter on each channel → normalise → widen 4× → GELU → narrow back, then add the block's input.</p><p class="why"><b>Why:</b> A modern CNN block. Adding the input back (residual) lets us stack many blocks and still train them.</p></div></li><li><div class="sn">14</div><div><h4>Training (box, bottom left)</h4><p>All layers learn. Loss = cross-entropy (each pixel right?) + Dice (overlap right?) + boundary (edges in the right place?). The pretrained encoder learns 10× slower than the new decoder.</p><p class="why"><b>Why:</b> The encoder already knows useful features from ImageNet; a slower rate keeps them while it adapts to eyes.</p></div></li></ol>
+<h2>Training Data</h2><table class="lit"><tr><th>Source</th><th>What it is</th><th>Training photos</th><th>Why we use it</th></tr>
+<tr><td>MOBIUS</td><td>Eye photos taken with 3 phones, every pixel labelled</td><td>2,603</td><td>Main data. Same type of photo as the test set.</td></tr>
+<tr><td>SBVPI (full labels)</td><td>Very sharp, high-resolution eye photos, every pixel labelled</td><td>86</td><td>More variety in eyes and cameras.</td></tr>
+<tr><td>SBVPI (sclera only)</td><td>Only the white of the eye is labelled</td><td>1,547</td><td>Extra sclera examples. The loss only checks the labelled part.</td></tr>
+<tr><td>FFHQ faces</td><td>Face photos, no eye in the crop</td><td>565</td><td>Teaches the model to answer "no eye" instead of inventing one.</td></tr>
+</table>
+<p class="mut" style="font-size:14px">Total 4,801 training photos. Validation: 584. Test: 381 MOBIUS photos of people never seen in training.</p><p class="mut">Sample pictures are left out of this copy because the datasets are for research use only. They are in the full report shared with course staff.</p><h2>Training</h2><h3>The training loop</h3>
+<ol class="plain">
+<li><b>Pick 16 photos</b> at random (one batch) and apply the steps above to each.</li>
+<li><b>Forward pass:</b> the model predicts a label for every pixel.</li>
+<li><b>Loss:</b> compare with the true label: cross-entropy + Dice + 0.3 × boundary loss.</li>
+<li><b>Backward pass:</b> work out how each weight should change to lower the loss.</li>
+<li><b>Update:</b> AdamW moves every weight a small step (encoder 10× smaller steps than the decoder).</li>
+<li>Repeat for all photos = <b>one epoch</b> (about 300 batches). We trained <b>20 epochs</b>.</li>
+<li>After each epoch, score the <b>validation</b> photos. Keep the best version (epoch 13). The test photos are used only once, at the end.</li>
+</ol>
+
+<h2>Fair Comparison</h2>
+<ul>
+<li>Same test photos, same loss (cross-entropy + Dice + boundary), same GPU, same evaluation code for every model.</li>
+<li>Our model was also trained on <b>close-up crops</b>, a second eye dataset (<b>SBVPI</b>), <b>face photos with no eye</b>
+(so it learns to say "no eye"), and photos with added blur, darkness and glare.</li>
+<li><b>Fairness check:</b> we also trained SegFormer with this same data. That shows how much comes from the data and how much from the model.</li>
+</ul>
+
+<h2>Results</h2>
+<h3>Baseline vs. ours</h3>
+<div class="fig"><p class="legend"><i style="background:var(--base)"></i>SegFormer (baseline)<i style="background:var(--ours)"></i>Ours</p><svg viewBox="0 0 760 300" width="100%" role="img" aria-label="Baseline vs ours"><line x1="44" x2="750" y1="244.0" y2="244.0" class="grid"/><text x="38" y="248.0" class="ax" text-anchor="end">0.0</text><line x1="44" x2="750" y1="201.2" y2="201.2" class="grid"/><text x="38" y="205.2" class="ax" text-anchor="end">0.2</text><line x1="44" x2="750" y1="158.4" y2="158.4" class="grid"/><text x="38" y="162.4" class="ax" text-anchor="end">0.4</text><line x1="44" x2="750" y1="115.6" y2="115.6" class="grid"/><text x="38" y="119.6" class="ax" text-anchor="end">0.6</text><line x1="44" x2="750" y1="72.8" y2="72.8" class="grid"/><text x="38" y="76.8" class="ax" text-anchor="end">0.8</text><line x1="44" x2="750" y1="30.0" y2="30.0" class="grid"/><text x="38" y="34.0" class="ax" text-anchor="end">1.0</text><rect x="67.4" y="69.1" width="45.2" height="174.9" rx="3" class="bb"/><text x="90.0" y="64.1" class="val" text-anchor="middle">0.82</text><rect x="116.6" y="68.3" width="45.2" height="175.7" rx="3" class="ob"/><text x="139.2" y="63.3" class="val" text-anchor="middle">0.82</text><text x="114.6" y="262" class="lab" text-anchor="middle">Normal</text><text x="114.6" y="277" class="lab" text-anchor="middle">photos</text><rect x="208.6" y="98.7" width="45.2" height="145.3" rx="3" class="bb"/><text x="231.2" y="93.7" class="val" text-anchor="middle">0.68</text><rect x="257.8" y="71.9" width="45.2" height="172.1" rx="3" class="ob"/><text x="280.4" y="66.9" class="val" text-anchor="middle">0.80</text><text x="255.8" y="262" class="lab" text-anchor="middle">Close-up</text><text x="255.8" y="277" class="lab" text-anchor="middle">(iris 30%)</text><rect x="349.8" y="186.2" width="45.2" height="57.8" rx="3" class="bb"/><text x="372.4" y="181.2" class="val" text-anchor="middle">0.27</text><rect x="399.0" y="85.2" width="45.2" height="158.8" rx="3" class="ob"/><text x="421.6" y="80.2" class="val" text-anchor="middle">0.74</text><text x="397.0" y="262" class="lab" text-anchor="middle">Very close</text><text x="397.0" y="277" class="lab" text-anchor="middle">(iris 45%)</text><rect x="491.0" y="47.3" width="45.2" height="196.7" rx="3" class="bb"/><text x="513.6" y="42.3" class="val" text-anchor="middle">0.92</text><rect x="540.2" y="49.9" width="45.2" height="194.1" rx="3" class="ob"/><text x="562.8" y="44.9" class="val" text-anchor="middle">0.91</text><text x="538.2" y="262" class="lab" text-anchor="middle">2nd dataset</text><text x="538.2" y="277" class="lab" text-anchor="middle">(SBVPI)</text><rect x="632.2" y="186.6" width="45.2" height="57.4" rx="3" class="bb"/><text x="654.8" y="181.6" class="val" text-anchor="middle">0.27</text><rect x="681.4" y="65.3" width="45.2" height="178.7" rx="3" class="ob"/><text x="704.0" y="60.3" class="val" text-anchor="middle">0.83</text><text x="679.4" y="262" class="lab" text-anchor="middle">SBVPI</text><text x="679.4" y="277" class="lab" text-anchor="middle">very close</text></svg><div class="note">Score = mIoU (0 to 1, higher is better). Close-up = image zoomed so the iris fills 30% or 45% of the frame, like a phone held close.</div></div>
+
+<h3>Bad photo conditions (strongest level)</h3>
+<div class="fig"><p class="legend"><i style="background:var(--base)"></i>SegFormer (baseline)<i style="background:var(--ours)"></i>Ours</p><svg viewBox="0 0 760 280" width="100%" role="img" aria-label="Bad conditions, strongest level"><line x1="44" x2="750" y1="224.0" y2="224.0" class="grid"/><text x="38" y="228.0" class="ax" text-anchor="end">0.0</text><line x1="44" x2="750" y1="185.2" y2="185.2" class="grid"/><text x="38" y="189.2" class="ax" text-anchor="end">0.2</text><line x1="44" x2="750" y1="146.4" y2="146.4" class="grid"/><text x="38" y="150.4" class="ax" text-anchor="end">0.4</text><line x1="44" x2="750" y1="107.6" y2="107.6" class="grid"/><text x="38" y="111.6" class="ax" text-anchor="end">0.6</text><line x1="44" x2="750" y1="68.8" y2="68.8" class="grid"/><text x="38" y="72.8" class="ax" text-anchor="end">0.8</text><line x1="44" x2="750" y1="30.0" y2="30.0" class="grid"/><text x="38" y="34.0" class="ax" text-anchor="end">1.0</text><rect x="67.4" y="75.9" width="45.2" height="148.1" rx="3" class="bb"/><text x="90.0" y="70.9" class="val" text-anchor="middle">0.76</text><rect x="116.6" y="71.6" width="45.2" height="152.4" rx="3" class="ob"/><text x="139.2" y="66.6" class="val" text-anchor="middle">0.79</text><text x="114.6" y="242" class="lab" text-anchor="middle">Blur</text><rect x="208.6" y="85.8" width="45.2" height="138.2" rx="3" class="bb"/><text x="231.2" y="80.8" class="val" text-anchor="middle">0.71</text><rect x="257.8" y="80.8" width="45.2" height="143.2" rx="3" class="ob"/><text x="280.4" y="75.8" class="val" text-anchor="middle">0.74</text><text x="255.8" y="242" class="lab" text-anchor="middle">Shake</text><rect x="349.8" y="85.8" width="45.2" height="138.2" rx="3" class="bb"/><text x="372.4" y="80.8" class="val" text-anchor="middle">0.71</text><rect x="399.0" y="77.7" width="45.2" height="146.3" rx="3" class="ob"/><text x="421.6" y="72.7" class="val" text-anchor="middle">0.75</text><text x="397.0" y="242" class="lab" text-anchor="middle">Dark</text><rect x="491.0" y="143.3" width="45.2" height="80.7" rx="3" class="bb"/><text x="513.6" y="138.3" class="val" text-anchor="middle">0.42</text><rect x="540.2" y="94.4" width="45.2" height="129.6" rx="3" class="ob"/><text x="562.8" y="89.4" class="val" text-anchor="middle">0.67</text><text x="538.2" y="242" class="lab" text-anchor="middle">Glare</text><rect x="632.2" y="77.7" width="45.2" height="146.3" rx="3" class="bb"/><text x="654.8" y="72.7" class="val" text-anchor="middle">0.75</text><rect x="681.4" y="69.9" width="45.2" height="154.1" rx="3" class="ob"/><text x="704.0" y="64.9" class="val" text-anchor="middle">0.79</text><text x="679.4" y="242" class="lab" text-anchor="middle">Haze</text></svg><div class="note">Same test photos with heavy blur, shake, darkness, glare or haze added. Higher is better.</div></div>
+
+<h3>Photos with no eye</h3>
+<div class="fig"><svg viewBox="0 0 760 150" width="100%" role="img" aria-label="Fake eyes on face photos"><text x="190" y="46" class="lab" text-anchor="end">SegFormer (baseline)</text><rect x="200" y="20" width="500" height="38" rx="4" class="track"/><rect x="200" y="20" width="459.0" height="38" rx="4" class="bb"/><text x="667.0" y="45" class="val big">92%</text><text x="190" y="106" class="lab" text-anchor="end">Ours</text><rect x="200" y="80" width="500" height="38" rx="4" class="track"/><rect x="200" y="80" width="0.0" height="38" rx="4" class="ob"/><text x="208.0" y="105" class="val big">0%</text></svg><div class="note">536 face photos where the frame has no eye (hair, nose, cheek). Share of frames where the model wrongly paints an iris or pupil. Lower is better.</div></div>
+
+
+<h3>Training and testing at different resolutions</h3>
+<p>Phone photos can be small or blurry. We trained each model twice: on full-detail photos (512 px) and on low-detail photos (shrunk to 128 px and stretched back).
+Then we tested every model at 4 detail levels, from 512 px down to 64 px.</p>
+<h4>Trained on sharp photos (512 px), tested on blurrier ones</h4>
+<div class="fig"><svg viewBox="0 0 760 300" width="100%" role="img" aria-label="Score vs test photo detail"><line x1="50" x2="560" y1="256.0" y2="256.0" class="grid"/><text x="44" y="260.0" class="ax" text-anchor="end">0.79</text><line x1="50" x2="560" y1="197.0" y2="197.0" class="grid"/><text x="44" y="201.0" class="ax" text-anchor="end">0.80</text><line x1="50" x2="560" y1="138.0" y2="138.0" class="grid"/><text x="44" y="142.0" class="ax" text-anchor="end">0.81</text><line x1="50" x2="560" y1="79.0" y2="79.0" class="grid"/><text x="44" y="83.0" class="ax" text-anchor="end">0.82</text><line x1="50" x2="560" y1="20.0" y2="20.0" class="grid"/><text x="44" y="24.0" class="ax" text-anchor="end">0.83</text><text x="50.0" y="276" class="lab" text-anchor="middle">512 px</text><text x="220.0" y="276" class="lab" text-anchor="middle">256 px</text><text x="390.0" y="276" class="lab" text-anchor="middle">128 px</text><text x="560.0" y="276" class="lab" text-anchor="middle">64 px</text><text x="305" y="294" class="ax" text-anchor="middle">test photo: sharp → blurrier</text><polyline points="50.0,95.0 220.0,90.2 390.0,116.6 560.0,204.6" fill="none" stroke="var(--base)" stroke-width="2.5" stroke-dasharray="6 5"/><circle cx="50.0" cy="95.0" r="3.5" fill="var(--base)"/><circle cx="220.0" cy="90.2" r="3.5" fill="var(--base)"/><circle cx="390.0" cy="116.6" r="3.5" fill="var(--base)"/><circle cx="560.0" cy="204.6" r="3.5" fill="var(--base)"/><polyline points="50.0,102.2 220.0,75.9 390.0,94.0 560.0,219.4" fill="none" stroke="var(--ours)" stroke-width="2.5" stroke-dasharray="6 5"/><circle cx="50.0" cy="102.2" r="3.5" fill="var(--ours)"/><circle cx="220.0" cy="75.9" r="3.5" fill="var(--ours)"/><circle cx="390.0" cy="94.0" r="3.5" fill="var(--ours)"/><circle cx="560.0" cy="219.4" r="3.5" fill="var(--ours)"/><polyline points="50.0,54.4 220.0,56.1 390.0,60.6 560.0,93.0" fill="none" stroke="var(--base)" stroke-width="2.5"/><circle cx="50.0" cy="54.4" r="3.5" fill="var(--base)"/><circle cx="220.0" cy="56.1" r="3.5" fill="var(--base)"/><circle cx="390.0" cy="60.6" r="3.5" fill="var(--base)"/><circle cx="560.0" cy="93.0" r="3.5" fill="var(--base)"/><polyline points="50.0,72.7 220.0,72.6 390.0,79.2 560.0,105.4" fill="none" stroke="var(--ours)" stroke-width="2.5"/><circle cx="50.0" cy="72.7" r="3.5" fill="var(--ours)"/><circle cx="220.0" cy="72.6" r="3.5" fill="var(--ours)"/><circle cx="390.0" cy="79.2" r="3.5" fill="var(--ours)"/><circle cx="560.0" cy="105.4" r="3.5" fill="var(--ours)"/><text x="570.0" y="97.0" class="lab">SegFormer + our technique</text><text x="570.0" y="113.0" class="lab">Ours + our technique</text><text x="570.0" y="208.6" class="lab">SegFormer, standard training</text><text x="570.0" y="224.6" class="lab">Ours, standard training</text></svg><div class="note">Dashed = standard training, solid = our technique. Score = test mIoU, higher is better.</div></div>
+<h4>Trained on blurry photos (128 px), tested on sharp and blurrier ones</h4>
+<div class="fig"><svg viewBox="0 0 760 300" width="100%" role="img" aria-label="Score vs test photo detail"><line x1="50" x2="560" y1="256.0" y2="256.0" class="grid"/><text x="44" y="260.0" class="ax" text-anchor="end">0.79</text><line x1="50" x2="560" y1="197.0" y2="197.0" class="grid"/><text x="44" y="201.0" class="ax" text-anchor="end">0.80</text><line x1="50" x2="560" y1="138.0" y2="138.0" class="grid"/><text x="44" y="142.0" class="ax" text-anchor="end">0.81</text><line x1="50" x2="560" y1="79.0" y2="79.0" class="grid"/><text x="44" y="83.0" class="ax" text-anchor="end">0.82</text><line x1="50" x2="560" y1="20.0" y2="20.0" class="grid"/><text x="44" y="24.0" class="ax" text-anchor="end">0.83</text><text x="50.0" y="276" class="lab" text-anchor="middle">512 px</text><text x="220.0" y="276" class="lab" text-anchor="middle">256 px</text><text x="390.0" y="276" class="lab" text-anchor="middle">128 px</text><text x="560.0" y="276" class="lab" text-anchor="middle">64 px</text><text x="305" y="294" class="ax" text-anchor="middle">test photo: sharp → blurrier</text><polyline points="50.0,113.3 220.0,82.1 390.0,83.4 560.0,132.9" fill="none" stroke="var(--base)" stroke-width="2.5" stroke-dasharray="6 5"/><circle cx="50.0" cy="113.3" r="3.5" fill="var(--base)"/><circle cx="220.0" cy="82.1" r="3.5" fill="var(--base)"/><circle cx="390.0" cy="83.4" r="3.5" fill="var(--base)"/><circle cx="560.0" cy="132.9" r="3.5" fill="var(--base)"/><polyline points="50.0,108.0 220.0,96.2 390.0,105.0 560.0,188.8" fill="none" stroke="var(--ours)" stroke-width="2.5" stroke-dasharray="6 5"/><circle cx="50.0" cy="108.0" r="3.5" fill="var(--ours)"/><circle cx="220.0" cy="96.2" r="3.5" fill="var(--ours)"/><circle cx="390.0" cy="105.0" r="3.5" fill="var(--ours)"/><circle cx="560.0" cy="188.8" r="3.5" fill="var(--ours)"/><polyline points="50.0,72.2 220.0,58.1 390.0,54.2 560.0,79.3" fill="none" stroke="var(--base)" stroke-width="2.5"/><circle cx="50.0" cy="72.2" r="3.5" fill="var(--base)"/><circle cx="220.0" cy="58.1" r="3.5" fill="var(--base)"/><circle cx="390.0" cy="54.2" r="3.5" fill="var(--base)"/><circle cx="560.0" cy="79.3" r="3.5" fill="var(--base)"/><polyline points="50.0,43.5 220.0,42.8 390.0,44.9 560.0,68.6" fill="none" stroke="var(--ours)" stroke-width="2.5"/><circle cx="50.0" cy="43.5" r="3.5" fill="var(--ours)"/><circle cx="220.0" cy="42.8" r="3.5" fill="var(--ours)"/><circle cx="390.0" cy="44.9" r="3.5" fill="var(--ours)"/><circle cx="560.0" cy="68.6" r="3.5" fill="var(--ours)"/><text x="570.0" y="72.6" class="lab">Ours + our technique</text><text x="570.0" y="88.6" class="lab">SegFormer + our technique</text><text x="570.0" y="136.9" class="lab">SegFormer, standard training</text><text x="570.0" y="192.8" class="lab">Ours, standard training</text></svg><div class="note">Same models, trained only on low-detail photos. Dashed = standard training, solid = our technique.</div></div>
+<table><tr><th>Model</th><th>Trained at</th><th>Test 512 px</th><th>Test 256 px</th><th>Test 128 px</th><th>Test 64 px</th></tr><tr><td>SegFormer, standard training</td><td>512 px</td><td>0.817</td><td>0.818</td><td>0.814</td><td>0.799</td></tr><tr><td>SegFormer, standard training</td><td>128 px</td><td>0.814</td><td>0.819</td><td>0.819</td><td>0.811</td></tr><tr><td>Ours, standard training</td><td>512 px</td><td>0.816</td><td>0.821</td><td>0.817</td><td>0.796</td></tr><tr><td>Ours, standard training</td><td>128 px</td><td>0.815</td><td>0.817</td><td>0.816</td><td>0.801</td></tr><tr><td>SegFormer + our technique</td><td>512 px</td><td>0.824</td><td>0.824</td><td>0.823</td><td>0.818</td></tr><tr><td>SegFormer + our technique</td><td>128 px</td><td>0.821</td><td>0.824</td><td>0.824</td><td>0.820</td></tr><tr><td>Ours + our technique</td><td>512 px</td><td>0.821</td><td>0.821</td><td>0.820</td><td>0.816</td></tr><tr class=ours><td>Ours + our technique</td><td>128 px</td><td><b>0.826</b></td><td><b>0.826</b></td><td><b>0.826</b></td><td><b>0.822</b></td></tr></table>
+<ul>
+<li><b>Train sharp, test blurry:</b> little loss down to 128 px. At 64 px, standard training drops about 0.02.</li>
+<li><b>Our technique keeps the score up:</b> at most 0.005 lost, even at 64 px. The blur and camera effects in training already teach the model to handle low detail.</li>
+<li><b>Train blurry, test sharp:</b> no loss on sharp photos. Training on low detail costs nothing.</li>
+<li><b>Best at every level:</b> ours with our technique, trained on low detail (0.826 at 512 px, 0.822 at 64 px).</li>
+</ul>
+
+<h3>All models</h3>
+<table><tr><th>Model</th><th>Normal ↑</th><th>Sclera Dice ↑</th><th>Iris Dice ↑</th><th>Pupil Dice ↑</th><th>Edges (BF) ↑</th><th>Very close-up ↑</th><th>Strong glare ↑</th><th>Fake eyes ↓</th></tr><tr><td>U-Net (2015)</td><td>0.818</td><td>0.917</td><td>0.886</td><td>0.792</td><td class=best>0.461</td><td>0.189</td><td>0.248</td><td>95%</td></tr><tr><td>RITnet (2019)</td><td>0.808</td><td>0.907</td><td>0.880</td><td>0.786</td><td>0.434</td><td>0.162</td><td>0.258</td><td>92%</td></tr><tr class="base"><td>SegFormer (2021) — baseline</td><td>0.817</td><td>0.916</td><td>0.889</td><td>0.787</td><td>0.459</td><td>0.270</td><td>0.416</td><td>92%</td></tr><tr class="ours"><td>Ours</td><td>0.821</td><td>0.918</td><td>0.890</td><td>0.795</td><td>0.454</td><td>0.742</td><td>0.668</td><td class=best>0%</td></tr><tr><td>SegFormer trained our way</td><td class=best>0.824</td><td class=best>0.918</td><td class=best>0.891</td><td class=best>0.803</td><td>0.459</td><td class=best>0.747</td><td class=best>0.689</td><td class=best>0%</td></tr></table>
+<p class="mut" style="font-size:14px">Bold = best in the column. ↑ higher is better, ↓ lower is better.</p>
+
+<h3>What made the difference</h3>
+<table><tr><th>Model</th><th>Normal ↑</th><th>Very close-up ↑</th><th>Strong glare ↑</th><th>Fake eyes ↓</th><th>Size</th><th>CPU time / photo</th></tr>
+<tr class="base"><td>SegFormer, standard training</td><td>0.817</td><td>0.270</td><td>0.416</td><td>92%</td><td>47 M</td><td>570 ms</td></tr>
+<tr><td>SegFormer, trained our way</td><td>0.824</td><td>0.747</td><td>0.689</td><td>0%</td><td>47 M</td><td>570 ms</td></tr>
+<tr class="ours"><td>Ours</td><td>0.821</td><td>0.742</td><td>0.668</td><td>0%</td><td>30 M</td><td>178 ms</td></tr>
+</table>
+<ul>
+<li><b>Most of the gain comes from how we train</b> (close-ups, no-eye photos, bad-light examples). SegFormer trained our way also improves a lot.</li>
+<li><b>Our model gets about the same scores with 1.6× fewer parameters and is 3.2× faster.</b></li>
+</ul>
+
+<h2>Metrics</h2>
+<dl>
+<dt>mIoU</dt><dd>Mean Intersection over Union. Overlap between predicted and true mask, averaged over the 4 classes. 1 = perfect. Main score.</dd>
+<dt>Dice</dt><dd>Another overlap score (same as F1). Used by the SegFormer paper.</dd>
+<dt>BF</dt><dd>Boundary F1: how many edge pixels are within 2 pixels of the true edge.</dd>
+<dt>Close-up</dt><dd>Test photo zoomed in so the iris fills 30% or 45% of the frame.</dd>
+<dt>Fake eye</dt><dd>On a photo with no eye, the model still marks an iris or pupil.</dd>
+<dt>M params</dt><dd>Million learned numbers in the model (model size).</dd>
+</dl>
+
+<h2>Limitations</h2>
+<ul>
+<li>On normal photos the gap is small (+0.004). The big wins are on hard photos.</li>
+<li>On SBVPI full photos the baseline is slightly better (0.919 vs 0.907); this set has only 25 test photos.</li>
+<li>Each model was trained once (one random seed), so small differences (under ~0.005) may be noise.</li>
+<li>Published papers use different train/test splits, so we compare against models we retrained on our split, not against numbers copied from papers.</li>
+</ul>
+
+<h2>Conclusion</h2>
+<p class="conclusion">Our ConvNeXt + U-Net model, trained with close-ups, no-eye photos and bad-light examples,
+<b>beats the published baseline SegFormer</b>: slightly on normal photos, and by a large margin on close-ups (3×),
+strong glare, and photos with no eye (0% vs 92% false alarms). It is also smaller and faster.</p>
+<h2>Data Credits</h2>
+<p class="mut" style="font-size:14px">Sample images are shown for non-commercial academic use.
+MOBIUS: Vitek et al., "Exploring bias in sclera segmentation models", 2020 / MOBIUS dataset, University of Ljubljana.
+SBVPI: Vitek et al., "A comprehensive investigation into sclera biometrics", 2020, University of Ljubljana.
+FFHQ: Karras et al., "A Style-Based Generator Architecture for GANs", CVPR 2019, NVIDIA, CC BY-NC-SA 4.0.</p>
+</main><script>
+(()=>{const box=document.getElementById('zoom'),inn=document.getElementById('zin');if(!box)return;
+let s=1,x=0,y=0;const pts=new Map();let last=null;
+const clamp=()=>{const w=box.clientWidth,h=box.clientHeight;s=Math.min(6,Math.max(1,s));x=Math.min(0,Math.max(w-w*s,x));y=Math.min(0,Math.max(h-h*s,y));inn.style.transform=`translate(${x}px,${y}px) scale(${s})`;};
+const zoomAt=(f,cx,cy)=>{const ns=Math.min(6,Math.max(1,s*f));x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;clamp();};
+const rel=e=>{const r=box.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+box.addEventListener('wheel',e=>{e.preventDefault();const [cx,cy]=rel(e);zoomAt(Math.exp(-e.deltaY*0.002),cx,cy);},{passive:false});
+box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,rel(e));box.classList.add('drag');last=null;});
+box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId),cur=rel(e);
+ if(pts.size===1){x+=cur[0]-prev[0];y+=cur[1]-prev[1];pts.set(e.pointerId,cur);clamp();return;}
+ pts.set(e.pointerId,cur);const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+ if(last){x+=m[0]-last.m[0];y+=m[1]-last.m[1];zoomAt(d/last.d,m[0],m[1]);}last={d,m};});
+const up=e=>{pts.delete(e.pointerId);last=null;if(!pts.size)box.classList.remove('drag');};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+box.addEventListener('dblclick',e=>{const [cx,cy]=rel(e);s>1.01?(s=1,x=0,y=0,clamp()):zoomAt(2.5,cx,cy);});
+document.querySelectorAll('.zbar button').forEach(b=>b.onclick=()=>{const f=+b.dataset.z;if(!f){s=1;x=0;y=0;clamp();}else zoomAt(f,box.clientWidth/2,box.clientHeight/2);});
+addEventListener('resize',clamp);})();
+</script></body></html>

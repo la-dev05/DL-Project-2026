@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1900 1040" width="1900" height="1040" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" role="img" aria-label="Final model: ConvNeXt-Tiny encoder and U-Net decoder for eye segmentation">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d97706"/></marker>
+    <style>
+      .ti{font-size:16px;font-weight:800;fill:#0f172a}
+      .t{font-size:13.5px;fill:#1e293b}
+      .o{font-size:13.5px;font-weight:800;fill:#0f172a}
+      .m{font-size:12.5px;fill:#64748b}
+      .cap{font-size:12px;font-weight:800;letter-spacing:.08em}
+      .ln{stroke:#64748b;stroke-width:2.2;fill:none}
+      .sk{stroke:#d97706;stroke-width:2.2;fill:none;stroke-dasharray:7 5}
+      .enc{fill:#eef2ff;stroke:#4f46e5;stroke-width:2}
+      .dec{fill:#ecfdf5;stroke:#059669;stroke-width:2}
+      .io{fill:#f1f5f9;stroke:#475569;stroke-width:2}
+      .out{fill:#ffffff;stroke:#334155;stroke-width:2;stroke-dasharray:7 5}
+    </style>
+  </defs>
+  <rect width="1900" height="1040" fill="#ffffff"/>
+
+  <text x="30" y="46" font-size="30" font-weight="800" fill="#0f172a">Our final model: ConvNeXt encoder + U-Net decoder</text>
+  <text x="30" y="78" font-size="16.5" fill="#334155">Phone photo of one eye in → a label for every pixel out (background, sclera, iris, pupil). Left side shrinks the image to understand it; right side grows it back; orange skips carry sharp detail across.</text>
+
+  <!-- side labels -->
+  <text x="330" y="112" class="cap" fill="#4f46e5">PURPLE = ENCODER · pretrained on ImageNet · 27.8 M weights</text>
+  <text x="1180" y="112" class="cap" fill="#059669">GREEN = DECODER + IMAGE STEM · new · 1.9 M weights</text>
+
+  <!-- row 0: full resolution -->
+  <rect x="30" y="122" width="230" height="150" rx="12" class="io"/>
+  <text x="145" y="148" class="ti" text-anchor="middle">INPUT</text>
+  <text x="46" y="174" class="t">RGB photo of one eye</text>
+  <text x="46" y="194" class="o">512 × 512 × 3</text>
+  <text x="46" y="216" class="t">normalised per colour</text>
+  <text x="46" y="234" class="t">channel (ImageNet mean/std)</text>
+
+  <rect x="330" y="122" width="230" height="150" rx="12" class="dec"/>
+  <text x="445" y="148" class="ti" text-anchor="middle">Image stem</text>
+  <text x="346" y="174" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="346" y="194" class="t">on the full-size image</text>
+  <text x="346" y="214" class="m">keeps the sharpest edges</text>
+  <text x="346" y="246" class="o">out: 512 × 512 × 16</text>
+
+  <rect x="1180" y="122" width="250" height="150" rx="12" class="dec"/>
+  <text x="1305" y="148" class="ti" text-anchor="middle">Decoder step 4</text>
+  <text x="1196" y="174" class="t">upsample ×4 + concat stem</text>
+  <text x="1196" y="194" class="t">   (64 + 16 = 80 channels)</text>
+  <text x="1196" y="214" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="1196" y="246" class="o">out: 512 × 512 × 32</text>
+
+  <rect x="1500" y="122" width="370" height="150" rx="12" class="out"/>
+  <text x="1685" y="148" class="ti" text-anchor="middle">OUTPUT</text>
+  <text x="1516" y="174" class="t">1×1 conv → 4 scores per pixel: 512 × 512 × 4</text>
+  <text x="1516" y="194" class="t">softmax → P(background, sclera, iris, pupil)</text>
+  <text x="1516" y="214" class="t">argmax → one label per pixel</text>
+  <text x="1516" y="246" class="o">= the eye mask</text>
+
+  <!-- encoder -->
+  <rect x="330" y="302" width="230" height="150" rx="12" class="enc"/>
+  <text x="445" y="328" class="ti" text-anchor="middle">Stage 1</text>
+  <text x="346" y="354" class="t">4×4 conv, stride 4 (patchify)</text>
+  <text x="346" y="374" class="t">3 ConvNeXt blocks</text>
+  <text x="346" y="426" class="o">out S1: 128 × 128 × 96</text>
+
+  <rect x="470" y="482" width="230" height="150" rx="12" class="enc"/>
+  <text x="585" y="508" class="ti" text-anchor="middle">Stage 2</text>
+  <text x="486" y="534" class="t">downsample ×2</text>
+  <text x="486" y="554" class="t">3 ConvNeXt blocks</text>
+  <text x="486" y="606" class="o">out S2: 64 × 64 × 192</text>
+
+  <rect x="610" y="662" width="230" height="150" rx="12" class="enc"/>
+  <text x="725" y="688" class="ti" text-anchor="middle">Stage 3</text>
+  <text x="626" y="714" class="t">downsample ×2</text>
+  <text x="626" y="734" class="t">9 ConvNeXt blocks</text>
+  <text x="626" y="786" class="o">out S3: 32 × 32 × 384</text>
+
+  <rect x="755" y="842" width="250" height="150" rx="12" class="enc"/>
+  <text x="880" y="868" class="ti" text-anchor="middle">Stage 4 (bottleneck)</text>
+  <text x="771" y="894" class="t">downsample ×2</text>
+  <text x="771" y="914" class="t">3 ConvNeXt blocks → 16×16×768</text>
+  <text x="771" y="934" class="t">1×1 conv, BN, ReLU (new)</text>
+  <text x="771" y="966" class="o">out: 16 × 16 × 256</text>
+
+  <!-- decoder -->
+  <rect x="900" y="662" width="250" height="150" rx="12" class="dec"/>
+  <text x="1025" y="688" class="ti" text-anchor="middle">Decoder step 1</text>
+  <text x="916" y="714" class="t">upsample ×2 + concat S3</text>
+  <text x="916" y="734" class="t">   (256 + 384 = 640 channels)</text>
+  <text x="916" y="754" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="916" y="786" class="o">out: 32 × 32 × 160</text>
+
+  <rect x="1040" y="482" width="250" height="150" rx="12" class="dec"/>
+  <text x="1165" y="508" class="ti" text-anchor="middle">Decoder step 2</text>
+  <text x="1056" y="534" class="t">upsample ×2 + concat S2</text>
+  <text x="1056" y="554" class="t">   (160 + 192 = 352 channels)</text>
+  <text x="1056" y="574" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="1056" y="606" class="o">out: 64 × 64 × 96</text>
+
+  <rect x="1180" y="302" width="250" height="150" rx="12" class="dec"/>
+  <text x="1305" y="328" class="ti" text-anchor="middle">Decoder step 3</text>
+  <text x="1196" y="354" class="t">upsample ×2 + concat S1</text>
+  <text x="1196" y="374" class="t">   (96 + 96 = 192 channels)</text>
+  <text x="1196" y="394" class="t">2 × [3×3 conv, BN, ReLU]</text>
+  <text x="1196" y="426" class="o">out: 128 × 128 × 64</text>
+
+  <!-- main path arrows -->
+  <path d="M145,272 V377 H328" class="ln" marker-end="url(#ah)"/>
+  <line x1="260" y1="197" x2="328" y2="197" class="ln" marker-end="url(#ah)"/>
+  <line x1="500" y1="452" x2="500" y2="480" class="ln" marker-end="url(#ah)"/>
+  <line x1="640" y1="632" x2="640" y2="660" class="ln" marker-end="url(#ah)"/>
+  <line x1="800" y1="812" x2="800" y2="840" class="ln" marker-end="url(#ah)"/>
+  <line x1="960" y1="842" x2="960" y2="814" class="ln" marker-end="url(#ah)"/>
+  <line x1="1100" y1="662" x2="1100" y2="634" class="ln" marker-end="url(#ah)"/>
+  <line x1="1240" y1="482" x2="1240" y2="454" class="ln" marker-end="url(#ah)"/>
+  <line x1="1380" y1="302" x2="1380" y2="274" class="ln" marker-end="url(#ah)"/>
+  <line x1="1430" y1="197" x2="1498" y2="197" class="ln" marker-end="url(#ah)"/>
+
+  <!-- skip connections -->
+  <line x1="560" y1="197" x2="1178" y2="197" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="187" class="m" text-anchor="middle" fill="#b45309">skip: full-size image detail</text>
+  <line x1="560" y1="377" x2="1178" y2="377" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="367" class="m" text-anchor="middle">skip S1</text>
+  <line x1="700" y1="557" x2="1038" y2="557" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="547" class="m" text-anchor="middle">skip S2</text>
+  <line x1="840" y1="737" x2="898" y2="737" class="sk" marker-end="url(#ao)"/>
+  <text x="869" y="727" class="m" text-anchor="middle">S3</text>
+
+  <!-- explainer boxes -->
+  <rect x="30" y="662" width="540" height="150" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="688" class="cap" fill="#4f46e5">ONE CONVNEXT BLOCK</text>
+  <text x="46" y="714" class="t">7×7 depthwise conv → LayerNorm → 1×1 conv (4× channels)</text>
+  <text x="46" y="734" class="t">→ GELU → 1×1 conv, then add the block's input (residual).</text>
+  <text x="46" y="760" class="m">A modern CNN block (Liu et al., 2022) built like a transformer</text>
+  <text x="46" y="778" class="m">block but with convolutions. Pretrained on ImageNet-22k.</text>
+
+  <rect x="30" y="842" width="540" height="150" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="46" y="868" class="cap" fill="#059669">HOW IT IS TRAINED (ALL LAYERS LEARN)</text>
+  <text x="46" y="894" class="t">Loss: cross-entropy + Dice + 0.3 × boundary loss</text>
+  <text x="46" y="914" class="t">Optimiser: AdamW; encoder at 1/10 of the decoder's step size</text>
+  <text x="46" y="934" class="t">Augmentation: flips, colour jitter, blur, darkness, glare</text>
+  <text x="46" y="954" class="t">   + iris-centred close-up crops</text>
+  <text x="46" y="974" class="t">Data: MOBIUS + SBVPI close-ups + FFHQ faces (as “no eye”)</text>
+
+  <rect x="1320" y="662" width="550" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="1336" y="688" class="cap" fill="#334155">SHORT FORMS</text>
+  <text x="1336" y="714" class="t"><tspan font-weight="700">conv</tspan>: convolution, a small learned filter slid over the image</text>
+  <text x="1336" y="736" class="t"><tspan font-weight="700">3×3, 1×1, 7×7</tspan>: filter size in pixels</text>
+  <text x="1336" y="758" class="t"><tspan font-weight="700">depthwise</tspan>: one filter per channel (cheap)</text>
+  <text x="1336" y="780" class="t"><tspan font-weight="700">stride / downsample ×2</tspan>: halve width and height</text>
+  <text x="1336" y="802" class="t"><tspan font-weight="700">upsample ×2</tspan>: double width and height (bilinear)</text>
+  <text x="1336" y="824" class="t"><tspan font-weight="700">concat</tspan>: stack two maps along the channels</text>
+  <text x="1336" y="846" class="t"><tspan font-weight="700">BN / LayerNorm</tspan>: rescale values to keep training stable</text>
+  <text x="1336" y="868" class="t"><tspan font-weight="700">ReLU / GELU</tspan>: activation functions (bend the numbers)</text>
+  <text x="1336" y="890" class="t"><tspan font-weight="700">softmax</tspan>: turn 4 scores into 4 probabilities</text>
+  <text x="1336" y="912" class="t"><tspan font-weight="700">H × W × C</tspan>: height × width × channels</text>
+  <text x="1336" y="934" class="t"><tspan font-weight="700">skip</tspan>: copy an encoder map straight to the decoder</text>
+  <text x="1336" y="956" class="t"><tspan font-weight="700">M</tspan>: million learned weights · total 29.7 M</text>
+</svg>
